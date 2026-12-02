@@ -14,7 +14,9 @@ for cmd in COMMANDS:
         sys.exit(f'Missing host tool: {cmd}')
 if os.geteuid() == 0:
     sys.exit('Run as your normal user, not root.')
-if not os.access('/dev/kvm', os.R_OK | os.W_OK):
+# Functional guest runners may explicitly select TCG; benchmarks retain KVM.
+vm_accel = globals().get('vm_accel', 'kvm')
+if vm_accel == 'kvm' and not os.access('/dev/kvm', os.R_OK | os.W_OK):
     sys.exit('KVM is not accessible to this user.')
 if shutil.disk_usage(pathlib.Path.home()).free < 1024**3:
     sys.exit('At least 1 GiB of free space is required.')

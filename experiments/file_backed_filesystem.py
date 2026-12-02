@@ -73,7 +73,7 @@ for name in ['bulk.raw','fast.raw']:
  with (base/name).open('xb') as f:f.truncate(256<<20)
 with (base/'initramfs.cpio').open('wb') as f:
  subprocess.run(['bash','-o','pipefail','-c','find . -print0 | cpio --null -o -H newc --owner=0:0 --quiet'],cwd=root,stdout=f,check=True)
-cmd=['timeout','--foreground','90','qemu-system-x86_64','-nodefaults','-no-reboot','-machine','q35,accel=kvm','-cpu','host','-m','768','-smp','2','-display','none','-serial','stdio','-monitor','none','-nic','none','-kernel',str(kernel),'-initrd',str(base/'initramfs.cpio'),'-append','console=ttyS0 rdinit=/init quiet loglevel=4 panic=-1']
+cmd=['timeout','--foreground','180' if vm_accel == 'tcg' else '90','qemu-system-x86_64','-nodefaults','-no-reboot','-machine',f'q35,accel={vm_accel}','-cpu','max' if vm_accel == 'tcg' else 'host','-m','768','-smp','2','-display','none','-serial','stdio','-monitor','none','-nic','none','-kernel',str(kernel),'-initrd',str(base/'initramfs.cpio'),'-append','console=ttyS0 rdinit=/init quiet loglevel=4 panic=-1']
 for i,name in enumerate(['bulk.raw','fast.raw']):
  cmd+=['-drive',f'if=virtio,index={i},format=raw,file={base/name},cache=none']
 with (base/'filesystem.log').open('w') as f:

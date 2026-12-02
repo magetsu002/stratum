@@ -52,10 +52,15 @@ python3 experiments/file_backed_filesystem.py
 python3 experiments/cli_provisioning.py  # Requires the built CLI
 python3 experiments/cli_lifecycle.py    # Requires the built test binaries
 python3 experiments/cli_cross_process.py # Requires the built CLI
+python3 experiments/cli_kernel_handoff.py # Requires the built CLI
 python3 experiments/cli_complete.py      # Requires the built CLI
 python3 experiments/cli_faults.py        # Requires the built CLI
 python3 experiments/cli_native_permissions.py # Requires default and native pilot builds
 ```
+
+The kernel handoff experiment temporarily removes the management executable from the guest PATH after a successful create, verifies existing and new data, restores the executable, checks the same mapping, and verifies both files after reopening and through the read-only origin. It tests steady-state management independence, not interruption during initialization or resizing.
+
+For this functional experiment only, pass `--tcg` to use QEMU software emulation when KVM is unavailable. Do not interpret its timings as performance benchmarks.
 
 For the physical USB experiment, provide an existing writable directory on a mounted removable USB filesystem:
 
