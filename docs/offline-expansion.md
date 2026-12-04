@@ -85,6 +85,35 @@ retirement occurs. Exact-range extent inspection, production path/dependency
 validation and older-binary exclusion still need qualification before a
 public command can use the helper.
 
+## Checkpoint 4: filesystem growth and manifest publication
+
+The fixed-path guest helper now connects backing-range reservation, a temporary
+unmounted StorageSession, ext4 UUID and geometry verification, filesystem checks,
+resize2fs, filesystem flush and cache-health checks. It closes the mapping before
+publishing the new manifest. Publication creates a private exclusive temporary
+file, copies the format marker, fsyncs the file, renames it over volume.conf,
+fsyncs the directory, and verifies the published content and format marker.
+The durable intent is retired only after those checks.
+
+Run `python3 experiments/cli_resize_finish.py` after building. The runner kills
+QEMU after publication but before intent retirement. The reboot verifies the
+pending intent, refuses normal open, revalidates the expanded filesystem, and
+retires the intent without rewriting the published manifest. It then writes a
+144 MiB payload (larger than the old volume), verifies both files across
+close/reopen and checks their hashes against the read-only origin.
+Evidence: `results/resize-finish.log`.
+
+This is a guest-only end-to-end transaction for a fixed 128/16 to 256/32 MiB
+expansion. It does not establish arbitrary sizes or native safety. A crash
+inside resize2fs, an unexpected intermediate filesystem geometry, or a stale
+temporary manifest can require explicit recovery; these are not silently
+accepted. The helper currently rejects nonzero e2fsck exit status, including
+corrected errors. Older binaries can ignore the pending intent, so production
+compatibility and exclusion remain unresolved. The test only kills after
+completed publication; interruption during publication and filesystem-tool
+execution, including a surviving child after parent termination, needs
+separate qualification.
+
 ## Proposed product transaction (remaining work)
 
 1. Require a closed, formatted volume; verify backing identities, no active

@@ -129,4 +129,15 @@ for name in PAYLOAD ORIGIN CACHE META MANIFEST; do
     test -n "$expected"
     test "$expected" = "$(awk -v marker="${name}_RECOVERED" '$1 == marker {print $2}' "$log")"
 done
+log=results/resize-finish.log
+for marker in INTENT_PERSISTED PUBLISHED_INTENT_BLOCKED CRASH_READY 'BOOT_EXIT resize-published-crash -9' INTENT_REOPEN_OK RESIZE_TRANSACTION_COMPLETE EXPANDED_PAYLOADS_VERIFIED LAB_SUCCESS 'BOOT_EXIT resize-published-resume 0'; do
+    grep -qx "$marker" "$log"
+done
+test "$(grep -c '^FILESYSTEM_EXPANSION_VERIFIED$' "$log")" -eq 2
+test "$(grep -c '^MANIFEST_PUBLICATION_VERIFIED$' "$log")" -eq 2
+for prefix in '' EXTRA_; do
+    expected=$(awk -v marker="${prefix}EXPECTED" '$1 == marker {print $2}' "$log")
+    test -n "$expected"
+    test "$expected" = "$(awk -v marker="${prefix}RECOVERED" '$1 == marker {print $2}' "$log")"
+done
 echo "Local validation passed."
