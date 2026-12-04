@@ -58,6 +58,7 @@ python3 experiments/cli_resize_journal.py # Requires the built guest test
 python3 experiments/cli_resize_journal_crash.py # Disposable VM kill and reboot
 python3 experiments/cli_resize_backing_crash.py # Partial tail and two forced VM restarts
 python3 experiments/cli_resize_finish.py # Guest transaction and publication recovery
+python3 experiments/cli_resize_faults.py # Staged manifest and in-tool interruption
 python3 experiments/cli_complete.py      # Requires the built CLI
 python3 experiments/cli_faults.py        # Requires the built CLI
 python3 experiments/cli_native_permissions.py # Requires default and native pilot builds

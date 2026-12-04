@@ -114,6 +114,20 @@ completed publication; interruption during publication and filesystem-tool
 execution, including a surviving child after parent termination, needs
 separate qualification.
 
+## Checkpoint 5: interrupted filesystem tool and staged publication
+
+The guest runner `experiments/cli_resize_faults.py` stops publication after
+the complete temporary manifest and its directory entry are flushed, before
+rename. The next boot checks the staged file's exact content and format
+marker before replacing it. Unexpected or incomplete staged files fail closed.
+
+A separate disposable volume uses a guest-only LD_PRELOAD shim to stop
+resize2fs after a real block-device pwrite/pwrite64 completes and is flushed.
+The host terminates QEMU; the next boot checks the filesystem and retries the
+transaction. Both tested faults recovered the original payload hash.
+Evidence: `results/resize-faults.log`. This is not exhaustive coverage of
+ext4 mutation points. An inconsistent filesystem still fails closed.
+
 ## Proposed product transaction (remaining work)
 
 1. Require a closed, formatted volume; verify backing identities, no active

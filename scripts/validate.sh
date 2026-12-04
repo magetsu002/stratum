@@ -140,4 +140,12 @@ for prefix in '' EXTRA_; do
     test -n "$expected"
     test "$expected" = "$(awk -v marker="${prefix}RECOVERED" '$1 == marker {print $2}' "$log")"
 done
+log=results/resize-faults.log
+for marker in MANIFEST_STAGED STAGED_RESUME_OK RESIZE_TOOL_WRITE_COMPLETED TOOL_RESUME_OK 'BOOT_EXIT resize-staged-crash -9' 'BOOT_EXIT resize-staged-resume 0' 'BOOT_EXIT resize-tool-crash -9' 'BOOT_EXIT resize-tool-resume 0'; do
+    grep -qx "$marker" "$log"
+done
+test "$(grep -c '^CRASH_READY$' "$log")" -eq 2
+test "$(grep -c '^LAB_SUCCESS$' "$log")" -eq 2
+test "$(awk '$1 == "EXPECTED" {print $2; exit}' "$log")" = "$(awk '$1 == "STAGED_RECOVERED" {print $2}' "$log")"
+test "$(awk '$1 == "EXPECTED" {v=$2} END {print v}' "$log")" = "$(awk '$1 == "TOOL_RECOVERED" {print $2}' "$log")"
 echo "Local validation passed."

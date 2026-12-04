@@ -3,6 +3,8 @@
 #include "storage_session.hpp"
 #include <array>
 #include <cerrno>
+#include <cstdlib>
+#include <csignal>
 #include <fcntl.h>
 #include <fstream>
 #include <iostream>
@@ -60,6 +62,13 @@ std::string read_manifest(int fd, const std::string& id) {
 }
 void publish(int dir, const std::string& data, const std::string& id) {
     constexpr auto temp = "volume.conf.resize-new";
+    struct stat stale {};
+    if (fstatat(dir, temp, &stale, AT_SYMLINK_NOFOLLOW) == 0) {
+        Fd previous(openat(dir, temp, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+        if (read_manifest(previous.get(), id) != data)
+            throw std::runtime_error("Unrecognized staged manifest");
+        if (unlinkat(dir, temp, 0) || fsync(dir)) fail("Remove verified staged manifest");
+    } else if (errno != ENOENT) fail("Inspect staged manifest");
     Fd file(openat(dir, temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600));
     bool renamed = false;
     try {
@@ -72,6 +81,12 @@ void publish(int dir, const std::string& data, const std::string& id) {
         }
         if (fsetxattr(file.get(), "user.stratum.formatted", id.data(), id.size(), XATTR_CREATE) ||
             fsync(file.get())) fail("Persist expanded manifest");
+        if (const char* fault = std::getenv("STRATUM_GUEST_RESIZE_FAULT");
+            fault && std::string_view(fault) == "manifest-staged") {
+            if (fsync(dir)) fail("Persist staged directory");
+            std::cout << "MANIFEST_STAGED\nCRASH_READY\n" << std::flush;
+            raise(SIGSTOP);
+        }
         if (renameat(dir, temp, dir, "volume.conf")) fail("Publish expanded manifest");
         renamed = true;
         if (fsync(dir)) fail("Persist manifest directory");
