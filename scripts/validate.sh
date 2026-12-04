@@ -92,4 +92,17 @@ test -n "$expected"
 for marker in ORIGIN_RECOVERY_SHA256 RESTORED_SHA256; do
     test "$expected" = "$(awk -v marker="$marker" '$1 == marker {print $2}' results/native-pilot.log)"
 done
+for log in results/offline-expansion-{kvm,tcg}.log; do
+    test "$(grep -c '^INCOMPLETE_MANIFEST_BLOCKED$' "$log")" -eq 3
+    for marker in CACHE_EXPANSION_OK ORIGIN_EXPANSION_OK ORIGIN_HASHES_OK LAB_SUCCESS; do
+        grep -qx "$marker" "$log"
+    done
+    for payload in BEFORE AFTER; do
+        expected=$(awk -v marker="${payload}_EXPECTED" '$1 == marker {print $2}' "$log")
+        recovered=$(awk -v marker="${payload}_RECOVERED" '$1 == marker {print $2}' "$log")
+        test -n "$expected"
+        test "$expected" = "$recovered"
+    done
+    grep -q '^FS_EXIT 0 ' "$log"
+done
 echo "Local validation passed."
