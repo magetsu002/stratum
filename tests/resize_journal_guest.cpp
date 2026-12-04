@@ -1,4 +1,5 @@
 #include "resize_journal.hpp"
+#include "resize_backing_guest.hpp"
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -42,6 +43,8 @@ int main(int argc, char** argv) {
             std::cout << "INTENT_PERSISTED\n" << std::flush;
             // Abrupt process exit, without running destructors.
             _exit(0);
+        } else if (command == "grow-origin" || command == "grow-both") {
+            qualify_backing_growth(lock, intent, command == "grow-origin");
         } else if (command == "read") {
             require(lock.pending() && lock.read() == intent, "Intent mismatch");
             auto wrong = intent;

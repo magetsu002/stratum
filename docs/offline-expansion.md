@@ -54,6 +54,37 @@ must address downgrade/concurrent older-binary exclusion before any data
 mutation. The journal is immutable at this checkpoint, not a complete phase
 machine. No interruption during allocation or filesystem growth is qualified.
 
+## Checkpoint 3: retryable backing-range allocation
+
+The guest-only C++ qualification helper opens and locks all three backing
+files, checks their identity tags, ownership, sizes and reservations, verifies
+Btrfs NOCOW, checks available space with the existing reserve, and rejects
+active loop or mapper devices before mutation. The helper is linked only into
+the guest test binary, not the shipping CLI. The test assumes exclusive control
+of the fixed disposable guest paths and separate origin/cache filesystems.
+
+It uses Linux fallocate on the exact additional range, never truncates a file,
+and fsyncs each backing file before advancing. Retrying reserves the same
+range, even when a partially grown file already exists. Capacity preflight
+conservatively requires room for the entire delta on each retry; it can reject
+a safe retry on a nearly full filesystem. Aggregate allocated-block counts are
+not proof of exact extent coverage or exclusive physical allocation.
+
+Run `python3 experiments/cli_resize_backing_crash.py` after building.
+It rejects an unsafe cache file and an externally attached origin, forces a
+real allocation error using a file-size limit, then simulates a durable partial
+origin tail. QEMU is killed at that boundary and again after completing origin
+growth, before cache growth. The final boot retries both tails twice, checks
+all original image bytes and unchanged metadata/manifest hashes, checks ext4
+and recovers the original payload read-only. The journal remains pending and
+normal open remains blocked. Evidence: `results/resize-backing-crash.log`.
+
+This is boundary fault injection, not a kill inside the fallocate syscall.
+The inner filesystem has not grown yet; no manifest publication or intent
+retirement occurs. Exact-range extent inspection, production path/dependency
+validation and older-binary exclusion still need qualification before a
+public command can use the helper.
+
 ## Proposed product transaction (remaining work)
 
 1. Require a closed, formatted volume; verify backing identities, no active

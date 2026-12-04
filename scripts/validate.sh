@@ -117,4 +117,16 @@ done
 expected=$(awk '$1 == "EXPECTED" {print $2}' results/resize-journal-crash.log)
 test -n "$expected"
 test "$expected" = "$(awk '$1 == "RECOVERED" {print $2}' results/resize-journal-crash.log)"
+log=results/resize-backing-crash.log
+for marker in UNSAFE_BACKING_REJECTED ATTACHED_GROWTH_REJECTED ALLOCATION_FAILURE_BLOCKED PARTIAL_TAIL_PERSISTED ORIGIN_GROWTH_RESUMED BOTH_TAILS_RESERVED ORIGINAL_BYTES_UNCHANGED INTENT_RETAINED LAB_SUCCESS 'BOOT_EXIT resize-partial-tail -9' 'BOOT_EXIT resize-origin-resume -9' 'BOOT_EXIT resize-cache-resume 0'; do
+    grep -qx "$marker" "$log"
+done
+test "$(grep -c '^CRASH_READY$' "$log")" -eq 2
+test "$(grep -c '^ORIGIN_TAIL_RESERVED$' "$log")" -eq 3
+test "$(grep -c '^CACHE_TAIL_RESERVED$' "$log")" -eq 2
+for name in PAYLOAD ORIGIN CACHE META MANIFEST; do
+    expected=$(awk -v marker="${name}_EXPECTED" '$1 == marker {print $2}' "$log")
+    test -n "$expected"
+    test "$expected" = "$(awk -v marker="${name}_RECOVERED" '$1 == marker {print $2}' "$log")"
+done
 echo "Local validation passed."
