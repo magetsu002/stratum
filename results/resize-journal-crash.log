@@ -1,0 +1,40 @@
+LAB_DIR=/home/magetsu/stratum-lab-tjj67stg
+BOOT resize-intent-crash
+[    0.045175] virt/tdx: TDX not supported by the host platform
+[1;36mStratum volume preparation[0m
+
+[1;36mOrigin[0m: /bulk (ext2/3/4)
+  Available: 1.78 GiB
+  Required with reserve: 1.12 GiB
+[1;36mCache[0m: /fast (btrfs)
+  Available: 1.78 GiB
+  Required with reserve: 1.14 GiB
+
+Metadata allowance: 128 MiB
+Cache block: 256 KiB
+Mode: writethrough / SMQ
+
+Btrfs cache files will need NOCOW before allocation.
+
+[1;32mPreliminary checks passed.[0m
+Prepared: /bulk/stratum-origin
+Cache: /fast/stratum-cache
+Backing files allocated. Volume is not formatted or activated.
+[1;32mOpen:[0m /bulk/stratum-origin/data
+8+0 records in
+8+0 records out
+8388608 bytes (8.0MB) copied, 0.029067 seconds, 275.2MB/s
+EXPECTED 721738763573bed7bfd0ade8d844a25f27e133583ee0b4ae5c7d35907c59dad9  /bulk/stratum-origin/data/payload
+INTENT_PERSISTED
+CRASH_READY
+BOOT_EXIT resize-intent-crash -9
+BOOT resize-intent-reboot
+[    0.044395] virt/tdx: TDX not supported by the host platform
+INTENT_REOPEN_OK
+REBOOT_INTENT_BLOCKED
+INTENT_RETIRED
+[1;32mOpen:[0m /bulk/stratum-origin/data
+RECOVERED 721738763573bed7bfd0ade8d844a25f27e133583ee0b4ae5c7d35907c59dad9
+LAB_SUCCESS
+[    1.286369] reboot: Power down
+BOOT_EXIT resize-intent-reboot 0

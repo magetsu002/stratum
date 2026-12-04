@@ -1,0 +1,39 @@
+LAB_DIR=/home/magetsu/stratum-lab-vmlvl7_f
+[    0.044403] virt/tdx: TDX not supported by the host platform
+[1;36mStratum volume preparation[0m
+
+[1;36mOrigin[0m: /bulk (ext2/3/4)
+  Available: 1.78 GiB
+  Required with reserve: 1.12 GiB
+[1;36mCache[0m: /fast (btrfs)
+  Available: 1.78 GiB
+  Required with reserve: 1.14 GiB
+
+Metadata allowance: 128 MiB
+Cache block: 256 KiB
+Mode: writethrough / SMQ
+
+Btrfs cache files will need NOCOW before allocation.
+
+[1;32mPreliminary checks passed.[0m
+Prepared: /bulk/stratum-origin
+Cache: /fast/stratum-cache
+Backing files allocated. Volume is not formatted or activated.
+[1;32mOpen:[0m /bulk/stratum-origin/data
+8+0 records in
+8+0 records out
+8388608 bytes (8.0MB) copied, 0.020515 seconds, 390.0MB/s
+LIFECYCLE_LOCK_OK
+INTENT_PERSISTED
+LIFECYCLE_BLOCKED
+INTENT_REOPEN_OK
+INTENT_RETIRED
+LIFECYCLE_BLOCKED
+INVALID_INTENT_REJECTED
+LIFECYCLE_BLOCKED
+INVALID_INTENT_REJECTED
+BACKING_BYTES_UNCHANGED
+[1;32mOpen:[0m /bulk/stratum-origin/data
+LAB_SUCCESS
+[    3.012137] reboot: Power down
+FS_EXIT 0 /home/magetsu/stratum-lab-vmlvl7_f

@@ -105,4 +105,16 @@ for log in results/offline-expansion-{kvm,tcg}.log; do
     done
     grep -q '^FS_EXIT 0 ' "$log"
 done
+for marker in LIFECYCLE_LOCK_OK INTENT_PERSISTED INTENT_REOPEN_OK INTENT_RETIRED BACKING_BYTES_UNCHANGED LAB_SUCCESS; do
+    grep -qx "$marker" results/resize-journal.log
+done
+test "$(grep -c '^LIFECYCLE_BLOCKED$' results/resize-journal.log)" -eq 3
+test "$(grep -c '^INVALID_INTENT_REJECTED$' results/resize-journal.log)" -eq 2
+grep -q '^FS_EXIT 0 ' results/resize-journal.log
+for marker in INTENT_PERSISTED CRASH_READY 'BOOT_EXIT resize-intent-crash -9' INTENT_REOPEN_OK REBOOT_INTENT_BLOCKED INTENT_RETIRED LAB_SUCCESS 'BOOT_EXIT resize-intent-reboot 0'; do
+    grep -qx "$marker" results/resize-journal-crash.log
+done
+expected=$(awk '$1 == "EXPECTED" {print $2}' results/resize-journal-crash.log)
+test -n "$expected"
+test "$expected" = "$(awk '$1 == "RECOVERED" {print $2}' results/resize-journal-crash.log)"
 echo "Local validation passed."

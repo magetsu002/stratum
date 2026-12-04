@@ -1,5 +1,6 @@
 #include "volume_commands.hpp"
 #include "storage_session.hpp"
+#include "resize_journal.hpp"
 #include "terminal.hpp"
 
 #include <algorithm>
@@ -249,7 +250,10 @@ int volume_command(std::string_view command, const char* directory, VolumeOwner 
     const auto dir = fs::absolute(directory).lexically_normal();
     if (dir.filename() != "stratum-origin") throw std::runtime_error("Expected a stratum-origin directory");
     check_directory(dir, true);
+    stratum::VolumeLock lifecycle(dir);
     LockedFile lock(dir / "volume.conf");
+    if (lifecycle.pending())
+        throw std::runtime_error("Pending resize intent; normal lifecycle blocked pending recovery");
     std::istringstream stream(lock.read_all());
     std::map<std::string, std::string> values;
     std::string line;

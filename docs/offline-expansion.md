@@ -31,7 +31,30 @@ The first exploratory run failed because a read-only e2fsck scan did not
 satisfy resize2fs's requirement for a forced filesystem check. The final
 runner uses a forced check in the disposable guest before growing ext4.
 
-## Proposed product transaction (not implemented)
+## Checkpoint 2: durable intent and lifecycle exclusion
+
+The branch now implements a stable directory-inode lock shared by all normal
+lifecycle commands, while retaining the legacy manifest lock. It also provides
+an internal, versioned `resize.intent` record with the volume ID and old/new
+sizes. Creation uses exclusive open and file/directory fsync; a partial,
+unreadable, malformed or symlink marker blocks normal lifecycle rather than
+being ignored. No public resize command creates this marker yet.
+
+Run `python3 experiments/cli_resize_journal.py` and
+`python3 experiments/cli_resize_journal_crash.py` after building.
+The guest-only test executable exercises intent validation, duplicate refusal,
+process-exit persistence, exact-match retirement, lock contention and
+fail-closed handling of invalid records. The crash runner kills the disposable
+VM after durable intent creation and checks the same marker after reboot,
+before any backing-size mutation. Its retirement is test-only and relies on
+that controlled precondition. Normal users must not delete pending intents.
+
+Older alpha binaries do not understand the new marker. Future resize execution
+must address downgrade/concurrent older-binary exclusion before any data
+mutation. The journal is immutable at this checkpoint, not a complete phase
+machine. No interruption during allocation or filesystem growth is qualified.
+
+## Proposed product transaction (remaining work)
 
 1. Require a closed, formatted volume; verify backing identities, no active
    dependencies, aligned growth, free-space reserves, and existing cache cap.
