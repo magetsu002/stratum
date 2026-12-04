@@ -148,4 +148,14 @@ test "$(grep -c '^CRASH_READY$' "$log")" -eq 2
 test "$(grep -c '^LAB_SUCCESS$' "$log")" -eq 2
 test "$(awk '$1 == "EXPECTED" {print $2; exit}' "$log")" = "$(awk '$1 == "STAGED_RECOVERED" {print $2}' "$log")"
 test "$(awk '$1 == "EXPECTED" {v=$2} END {print v}' "$log")" = "$(awk '$1 == "TOOL_RECOVERED" {print $2}' "$log")"
+log=results/resize-cli.log
+for marker in CLI_INVALID_REQUESTS_REJECTED LEGACY_BARRIER_OK CRASH_READY 'BOOT_EXIT resize-cli-crash -9' SINGLE_TIER_GROWTH_OK CLI_RESIZE_OK LAB_SUCCESS 'BOOT_EXIT resize-cli-resume 0'; do
+    grep -qx "$marker" "$log"
+done
+test "$(grep -c '^RESIZE_TRANSACTION_COMPLETE$' "$log")" -eq 3
+for prefix in '' EXTRA_; do
+    expected=$(awk -v marker="${prefix}EXPECTED" '$1 == marker {print $2}' "$log")
+    test -n "$expected"
+    test "$expected" = "$(awk -v marker="${prefix}RECOVERED" '$1 == marker {print $2}' "$log")"
+done
 echo "Local validation passed."

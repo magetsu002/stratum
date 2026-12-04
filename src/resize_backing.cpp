@@ -1,4 +1,4 @@
-#include "resize_backing_guest.hpp"
+#include "resize_backing.hpp"
 #include <array>
 #include <cerrno>
 #include <fcntl.h>
@@ -111,7 +111,8 @@ void require_detached() {
 }
 
 void qualify_backing_growth(const stratum::VolumeLock& lock,
-                            const stratum::ResizeIntent& expected, bool stop_after_origin) {
+                            const stratum::ResizeIntent& expected, bool stop_after_origin,
+                            const fs::path& directory, const fs::path& cache_directory) {
     std::ifstream cmdline("/proc/cmdline");
     std::string word;
     bool guest = false;
@@ -120,9 +121,9 @@ void qualify_backing_growth(const stratum::VolumeLock& lock,
         throw std::runtime_error("Disposable guest only");
     if (lock.read() != expected) throw std::runtime_error("Expansion intent mismatch");
     require_detached();
-    Backing origin("/bulk/stratum-origin/origin.img", expected.id, expected.old_origin, expected.new_origin);
-    Backing cache("/fast/stratum-cache/cache.img", expected.id, expected.old_cache, expected.new_cache);
-    Backing meta("/fast/stratum-cache/metadata.img", expected.id, metadata, metadata);
+    Backing origin(directory / "origin.img", expected.id, expected.old_origin, expected.new_origin);
+    Backing cache(cache_directory / "cache.img", expected.id, expected.old_cache, expected.new_cache);
+    Backing meta(cache_directory / "metadata.img", expected.id, metadata, metadata);
     if (same_fs(origin.filesystem, cache.filesystem) || !same_fs(cache.filesystem, meta.filesystem))
         throw std::runtime_error("Qualification requires separate origin and cache filesystems");
     origin.preflight();

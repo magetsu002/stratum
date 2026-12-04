@@ -20,6 +20,7 @@ public:
     VolumeLock(const VolumeLock&) = delete;
     VolumeLock& operator=(const VolumeLock&) = delete;
     bool pending() const;
+    bool retain_in_child() const;
     void begin(const ResizeIntent& intent) const;
     ResizeIntent read() const;
     // Caller must prove the operation completed before retiring the intent.

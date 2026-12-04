@@ -1,5 +1,5 @@
-#include "resize_finish_guest.hpp"
-#include "resize_backing_guest.hpp"
+#include "resize_transaction.hpp"
+#include "resize_backing.hpp"
 #include "storage_session.hpp"
 #include <array>
 #include <cerrno>
@@ -18,8 +18,6 @@
 
 namespace {
 namespace fs = std::filesystem;
-constexpr auto directory = "/bulk/stratum-origin";
-constexpr auto cache_directory = "/fast/stratum-cache";
 [[noreturn]] void fail(const char* message) {
     throw std::system_error(errno, std::generic_category(), message);
 }
@@ -32,11 +30,11 @@ public:
     Fd& operator=(const Fd&) = delete;
     int get() const { return fd_; }
 };
-std::string manifest(const stratum::ResizeIntent& i, bool expanded) {
-    return "version=3\nstate=prepared\nid=" + i.id +
+std::string manifest(const stratum::ResizeIntent& i, bool expanded, const fs::path& cache_directory, bool guard = false) {
+    return std::string(guard ? "version=4\n" : "version=3\n") + "state=prepared\nid=" + i.id +
         "\norigin_bytes=" + std::to_string(expanded ? i.new_origin : i.old_origin) +
         "\ncache_bytes=" + std::to_string(expanded ? i.new_cache : i.old_cache) +
-        "\nmetadata_bytes=134217728\ncache_directory=" + cache_directory + "\n";
+        "\nmetadata_bytes=134217728\ncache_directory=" + cache_directory.string() + "\n";
 }
 std::string read_manifest(int fd, const std::string& id) {
     struct stat st {};
@@ -81,12 +79,14 @@ void publish(int dir, const std::string& data, const std::string& id) {
         }
         if (fsetxattr(file.get(), "user.stratum.formatted", id.data(), id.size(), XATTR_CREATE) ||
             fsync(file.get())) fail("Persist expanded manifest");
+        #ifdef STRATUM_RESIZE_TEST_HOOKS
         if (const char* fault = std::getenv("STRATUM_GUEST_RESIZE_FAULT");
             fault && std::string_view(fault) == "manifest-staged") {
             if (fsync(dir)) fail("Persist staged directory");
             std::cout << "MANIFEST_STAGED\nCRASH_READY\n" << std::flush;
             raise(SIGSTOP);
         }
+        #endif
         if (renameat(dir, temp, dir, "volume.conf")) fail("Publish expanded manifest");
         renamed = true;
         if (fsync(dir)) fail("Persist manifest directory");
@@ -95,10 +95,11 @@ void publish(int dir, const std::string& data, const std::string& id) {
         throw;
     }
 }
-void run_tool(const char* tool, const char* option, const fs::path& device) {
+void run_tool(const stratum::VolumeLock& lock, const char* tool, const char* option, const fs::path& device) {
     const pid_t pid = fork();
     if (pid < 0) fail("Start filesystem tool");
     if (pid == 0) {
+        if (!lock.retain_in_child()) _exit(126);
         char lang[] = "LC_ALL=C";
         char* env[] = {lang, nullptr};
         char* args[] = {const_cast<char*>(tool), const_cast<char*>(option),
@@ -145,7 +146,8 @@ std::uint64_t geometry(const fs::path& device, const std::string& id) {
 }
 
 void qualify_resize_finish(const stratum::VolumeLock& lock,
-                           const stratum::ResizeIntent& intent, bool leave_pending) {
+                           const stratum::ResizeIntent& intent, bool leave_pending, const fs::path& directory,
+                           const fs::path& cache_directory, bool legacy_guard) {
     std::ifstream cmdline("/proc/cmdline");
     std::string word;
     bool guest = false;
@@ -153,15 +155,18 @@ void qualify_resize_finish(const stratum::VolumeLock& lock,
     if (!guest || getuid() != 0 || geteuid() != 0)
         throw std::runtime_error("Disposable guest only");
     if (lock.read() != intent) throw std::runtime_error("Resize intent mismatch");
-    Fd dir(open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
+    Fd dir(open(directory.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
     Fd config(openat(dir.get(), "volume.conf", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
     if (flock(config.get(), LOCK_EX | LOCK_NB)) fail("Lock legacy manifest");
     const auto current = read_manifest(config.get(), intent.id);
-    const bool published = current == manifest(intent, true);
-    if (!published && current != manifest(intent, false))
+    const bool published = current == manifest(intent, true, cache_directory);
+    const auto guarded = manifest(intent, false, cache_directory, true);
+    if (!published && current != manifest(intent, false, cache_directory) && current != guarded)
         throw std::runtime_error("Manifest does not match resize intent");
     // The guest helper verifies identities, reservation and detached devices.
-    qualify_backing_growth(lock, intent, false);
+    if (legacy_guard && !published && current != guarded)
+        publish(dir.get(), guarded, intent.id);
+    qualify_backing_growth(lock, intent, false, directory, cache_directory);
     const auto origin = fs::path(directory) / "origin.img";
     const auto cache = fs::path(cache_directory) / "cache.img";
     const auto meta = fs::path(cache_directory) / "metadata.img";
@@ -173,28 +178,31 @@ void qualify_resize_finish(const stratum::VolumeLock& lock,
             throw std::runtime_error("Unexpected inner filesystem geometry");
         if (published && size != intent.new_origin)
             throw std::runtime_error("Published geometry mismatch");
-        run_tool("/usr/bin/e2fsck", "-fn", device);
+        run_tool(lock, "/usr/bin/e2fsck", "-fn", device);
         if (size != intent.new_origin) {
-            run_tool("/usr/bin/e2fsck", "-fp", device);
-            run_tool("/usr/bin/resize2fs", nullptr, device);
+            run_tool(lock, "/usr/bin/e2fsck", "-fp", device);
+            run_tool(lock, "/usr/bin/resize2fs", nullptr, device);
         }
-        run_tool("/usr/bin/e2fsck", "-fn", device);
+        run_tool(lock, "/usr/bin/e2fsck", "-fn", device);
         if (geometry(device, intent.id) != intent.new_origin)
             throw std::runtime_error("Filesystem failed to reach target geometry");
-        Fd block(open(device.c_str(), O_RDWR | O_NOFOLLOW | O_CLOEXEC));
-        if (fsync(block.get())) fail("Flush expanded filesystem");
+        {
+            Fd block(open(device.c_str(), O_RDWR | O_NOFOLLOW | O_CLOEXEC));
+            if (fsync(block.get())) fail("Flush expanded filesystem");
+        }
         const auto state = stratum::StorageSession::status(origin, cache, meta, intent.id, false, true);
         if (state.find("\nDirty blocks: 0\n") == std::string::npos ||
             !state.ends_with("\nCache health: rw (no needs_check flag)"))
             throw std::runtime_error("Unexpected cache health after expansion");
+        session.close();
     }
     if (stratum::StorageSession::status(origin, cache, meta, intent.id) != "Closed")
         throw std::runtime_error("Resize mapping remains active");
     std::cout << "FILESYSTEM_EXPANSION_VERIFIED\n" << std::flush;
-    if (!published) publish(dir.get(), manifest(intent, true), intent.id);
+    if (!published) publish(dir.get(), manifest(intent, true, cache_directory), intent.id);
     else if (fsync(dir.get())) fail("Flush existing manifest publication");
     Fd committed(openat(dir.get(), "volume.conf", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
-    if (read_manifest(committed.get(), intent.id) != manifest(intent, true))
+    if (read_manifest(committed.get(), intent.id) != manifest(intent, true, cache_directory))
         throw std::runtime_error("Published manifest verification failed");
     std::cout << "MANIFEST_PUBLICATION_VERIFIED\n" << std::flush;
     if (!leave_pending) {

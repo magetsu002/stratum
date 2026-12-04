@@ -79,6 +79,10 @@ VolumeLock::VolumeLock(const std::filesystem::path& directory)
 }
 VolumeLock::~VolumeLock() { ::close(dir_); }
 
+bool VolumeLock::retain_in_child() const {
+    return fcntl(dir_, F_SETFD, 0) == 0;
+}
+
 bool VolumeLock::pending() const {
     struct stat st {};
     if (fstatat(dir_, journal, &st, AT_SYMLINK_NOFOLLOW) == 0) return true;

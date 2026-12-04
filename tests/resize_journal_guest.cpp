@@ -1,6 +1,6 @@
 #include "resize_journal.hpp"
-#include "resize_backing_guest.hpp"
-#include "resize_finish_guest.hpp"
+#include "resize_backing.hpp"
+#include "resize_transaction.hpp"
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -45,9 +45,9 @@ int main(int argc, char** argv) {
             // Abrupt process exit, without running destructors.
             _exit(0);
         } else if (command == "grow-origin" || command == "grow-both") {
-            qualify_backing_growth(lock, intent, command == "grow-origin");
+            qualify_backing_growth(lock, intent, command == "grow-origin", dir, "/fast/stratum-cache");
         } else if (command == "finish" || command == "publish") {
-            qualify_resize_finish(lock, intent, command == "publish");
+            qualify_resize_finish(lock, intent, command == "publish", dir, "/fast/stratum-cache");
         } else if (command == "read") {
             require(lock.pending() && lock.read() == intent, "Intent mismatch");
             auto wrong = intent;

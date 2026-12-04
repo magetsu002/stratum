@@ -1,0 +1,131 @@
+LAB_DIR=/home/magetsu/stratum-lab-g5vvcy0z
+BOOT resize-cli-crash
+[    0.044273] virt/tdx: TDX not supported by the host platform
+[1;36mStratum volume preparation[0m
+
+[1;36mOrigin[0m: /bulk (ext2/3/4)
+  Available: 1.78 GiB
+  Required with reserve: 1.12 GiB
+[1;36mCache[0m: /fast (btrfs)
+  Available: 1.78 GiB
+  Required with reserve: 1.14 GiB
+
+Metadata allowance: 128 MiB
+Cache block: 256 KiB
+Mode: writethrough / SMQ
+
+Btrfs cache files will need NOCOW before allocation.
+
+[1;32mPreliminary checks passed.[0m
+Prepared: /bulk/stratum-origin
+Cache: /fast/stratum-cache
+Backing files allocated. Volume is not formatted or activated.
+[1;32mOpen:[0m /bulk/stratum-origin/data
+8+0 records in
+8+0 records out
+8388608 bytes (8.0MB) copied, 0.019527 seconds, 409.7MB/s
+EXPECTED 60f91c89c19e022c8a2bc18a497fd80bab2b72e6be53a1230a4688a4431bc670  /bulk/stratum-origin/data/payload
+[1;31mError:[0m Data path contains an unrelated mount
+[1;31mError:[0m Invalid offline expansion intent
+[1;31mError:[0m Invalid offline expansion intent
+[1;31mError:[0m Invalid offline expansion intent
+[1;31mError:[0m Invalid offline expansion intent
+[1;31mError:[0m No pending resize intent
+CLI_INVALID_REQUESTS_REJECTED
+Error: Reserve expansion tail: File too large
+LEGACY_BARRIER_OK
+CRASH_READY
+BOOT_EXIT resize-cli-crash -9
+BOOT resize-cli-resume
+[    0.044822] virt/tdx: TDX not supported by the host platform
+ORIGIN_TAIL_RESERVED
+CACHE_TAIL_RESERVED
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/dm-0: 13/32768 files (0.0% non-contiguous), 22203/131072 blocks
+/dev/dm-0: 13/32768 files (0.0% non-contiguous), 22203/131072 blocks
+resize2fs 1.47.4 (6-Mar-2025)
+Resizing the filesystem on /dev/dm-0 to 262144 (1k) blocks.
+The filesystem on /dev/dm-0 is now 262144 (1k) blocks long.
+
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/dm-0: 13/65536 files (0.0% non-contiguous), 30943/262144 blocks
+FILESYSTEM_EXPANSION_VERIFIED
+MANIFEST_PUBLICATION_VERIFIED
+RESIZE_TRANSACTION_COMPLETE
+Expanded: /bulk/stratum-origin
+[1;32mOpen:[0m /bulk/stratum-origin/data
+RECOVERED 60f91c89c19e022c8a2bc18a497fd80bab2b72e6be53a1230a4688a4431bc670
+144+0 records in
+144+0 records out
+150994944 bytes (144.0MB) copied, 0.355305 seconds, 405.3MB/s
+EXTRA_EXPECTED d1123055cca14703ce085e55de1fb4f12096ef5f10b292c1828ddcf17a7e585a
+ORIGIN_TAIL_RESERVED
+CACHE_TAIL_RESERVED
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/dm-0: 14/65536 files (0.0% non-contiguous), 178400/262144 blocks
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/dm-0: 14/65536 files (0.0% non-contiguous), 178400/262144 blocks
+FILESYSTEM_EXPANSION_VERIFIED
+MANIFEST_PUBLICATION_VERIFIED
+RESIZE_TRANSACTION_COMPLETE
+Expanded: /bulk/stratum-origin
+ORIGIN_TAIL_RESERVED
+CACHE_TAIL_RESERVED
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/dm-0: 14/65536 files (0.0% non-contiguous), 178400/262144 blocks
+/dev/dm-0: 14/65536 files (0.0% non-contiguous), 178400/262144 blocks
+resize2fs 1.47.4 (6-Mar-2025)
+Resizing the filesystem on /dev/dm-0 to 327680 (1k) blocks.
+The filesystem on /dev/dm-0 is now 327680 (1k) blocks long.
+
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/dm-0: 14/81920 files (0.0% non-contiguous), 182512/327680 blocks
+FILESYSTEM_EXPANSION_VERIFIED
+MANIFEST_PUBLICATION_VERIFIED
+RESIZE_TRANSACTION_COMPLETE
+Expanded: /bulk/stratum-origin
+[1;32mOpen:[0m /bulk/stratum-origin/data
+SINGLE_TIER_GROWTH_OK
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/loop0: 14/81920 files (0.0% non-contiguous), 182512/327680 blocks
+[    3.912737] EXT4-fs (loop0): write access unavailable, skipping orphan cleanup
+EXTRA_RECOVERED d1123055cca14703ce085e55de1fb4f12096ef5f10b292c1828ddcf17a7e585a
+CLI_RESIZE_OK
+LAB_SUCCESS
+[    4.197845] reboot: Power down
+BOOT_EXIT resize-cli-resume 0

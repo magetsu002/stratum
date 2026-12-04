@@ -128,39 +128,52 @@ transaction. Both tested faults recovered the original payload hash.
 Evidence: `results/resize-faults.log`. This is not exhaustive coverage of
 ext4 mutation points. An inconsistent filesystem still fails closed.
 
-## Proposed product transaction (remaining work)
+## Checkpoint 6: guest CLI integration
 
-1. Require a closed, formatted volume; verify backing identities, no active
-   dependencies, aligned growth, free-space reserves, and existing cache cap.
-   Reject shrink and no-op requests.
-2. Serialize every lifecycle command using a stable lock inode. The existing
-   manifest-inode lock cannot safely protect a manifest replaced by rename.
-   Define compatibility with older binaries before changing the format.
-3. Durably record a versioned resize intent with original and requested sizes,
-   identities and transaction phase before allocating anything. Normal
-   lifecycle operations must refuse while an intent is pending.
-4. Reserve and flush only the additional image ranges, preserving existing
-   inode identities and NOCOW requirements. Check actual sizes and allocation
-   before advancing the journal. An allocation failure must remain recoverable.
-5. Establish a verified unmounted cache mapping at the target dimensions.
-   Grow ext4 through the mapping, not directly behind a retained cache.
-   Flush and verify filesystem identity, integrity, geometry and cache health.
-6. Remove temporary dependencies, publish the updated manifest atomically
-   with its format xattr preserved, fsync the file and parent directory,
-   and only then retire the journal durably.
-7. Resume based on verified on-disk state, not the phase field alone. Never
-   automatically truncate a partially grown origin to its old size.
+The experimental CLI now exposes these commands inside an isolated test guest:
 
-The experiment deliberately updates its manifest in place inside the guest;
-that is not a safe production transaction. A journal does not by itself
-make an interrupted resize2fs operation recoverable. Qualify process kills,
-guest power cuts, partial allocation, mapping failures, metadata errors,
-and interruptions during filesystem growth and manifest publication before
-exposing a command. If integrity is ambiguous, fail closed and require
-explicit recovery; do not promise automatic recovery from every failure.
+```sh
+stratum close /bulk/stratum-origin
+stratum resize /bulk/stratum-origin 256M 32M
+stratum open /bulk/stratum-origin
+# If an expansion was interrupted:
+stratum resume-resize /bulk/stratum-origin
+```
 
-Keep the initial scope to offline growth. No shrinking, online resizing,
-cache metadata resizing, or new native capability is included.
+Sizes are final capacities, not increments. Both sizes must be specified; either
+tier may remain unchanged. Shrinking, no-op requests, unformatted volumes,
+mounted volumes, and cache capacities beyond 32 GiB are rejected. The command
+checks existing identity and reservation, serializes lifecycle operations,
+persists an immutable intent and publishes a version-4 manifest before growing
+backing files. Old alpha binaries reject version 4. The final version-3 manifest
+is published only after the expanded filesystem and cache are verified.
+Filesystem-tool children inherit the directory lock across exec; a remaining
+active device blocks retry. Guest test fault hooks are not compiled into the CLI.
+
+To reproduce the guest CLI test, build the exact pre-resize source separately
+from commit bb918bf152061bc33f05b1859340351ae90cc986 and run
+`python3 experiments/cli_resize.py --legacy /absolute/path/to/old/stratum`.
+The test verifies the actual old CLI rejects the intermediate manifest,
+forces an allocation failure, kills and reboots the guest, resumes expansion,
+then expands each tier independently and checks both payload hashes directly
+from the origin. Evidence: `results/resize-cli.log`.
+
+## Remaining restrictions
+
+This completes the six **guest qualification** checkpoints, not a production
+release. Even native-pilot builds refuse resize and resume-resize outside
+the isolated test guest. No physical-device interruption testing was done.
+The exclusion barrier is not proof against an already-running legacy
+process holding a stale manifest descriptor; mixed-version concurrent
+operation is unsupported. Keep all legacy binaries offline during resize.
+There is no general recovery guarantee for a damaged ext4 filesystem, a torn
+intent, or an unrecognized temporary manifest. Do not remove a journal or
+truncate an origin to force recovery. The conservative capacity and detached
+device checks can block otherwise safe operations. The journal uses observed
+sizes and geometry rather than a general phase machine; allocation totals
+are not exact extent proofs. Native enabling requires dedicated further review,
+per-volume device checks, physical storage tests and documented recovery
+procedures. No shrinking or online expansion is implemented.
 
 References:
 - https://docs.kernel.org/admin-guide/device-mapper/cache.html

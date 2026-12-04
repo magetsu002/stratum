@@ -1,6 +1,7 @@
 #include "volume_commands.hpp"
 #include "storage_session.hpp"
 #include "resize_journal.hpp"
+#include "resize_transaction.hpp"
 #include "terminal.hpp"
 
 #include <algorithm>
@@ -361,5 +362,71 @@ int volume_command(std::string_view command, const char* directory, VolumeOwner 
         }
     }
     std::cout << terminal::paint("Open:", terminal::Tone::success) << ' ' << target.string() << '\n';
+    return 0;
+}
+
+int resize_volume(const char* directory, std::uint64_t requested_origin, std::uint64_t requested_cache) {
+    require_lifecycle();
+    if (!in_test_guest()) throw std::runtime_error("Offline expansion is currently guest-test only");
+    const auto dir = fs::absolute(directory).lexically_normal();
+    if (dir.filename() != "stratum-origin") throw std::runtime_error("Expected a stratum-origin directory");
+    check_directory(dir, true);
+    stratum::VolumeLock lifecycle(dir);
+    const bool resume = !requested_origin && !requested_cache;
+    if (resume != lifecycle.pending())
+        throw std::runtime_error(resume ? "No pending resize intent" : "Pending resize intent; use resume-resize");
+    stratum::ResizeIntent intent{};
+    fs::path fast;
+    {
+        LockedFile config(dir / "volume.conf");
+        std::istringstream stream(config.read_all());
+        std::map<std::string, std::string> fields;
+        std::string line;
+        while (std::getline(stream, line)) {
+            const auto split = line.find('=');
+            if (split == std::string::npos || split == 0 ||
+                !fields.emplace(line.substr(0, split), line.substr(split+1)).second)
+                throw std::runtime_error("Invalid resize manifest");
+        }
+        if (fields.size() != 7 || fields.at("state") != "prepared" ||
+            (fields.at("version") != "3" && !(resume && fields.at("version") == "4")) ||
+            size_value(fields.at("metadata_bytes")) != 128ULL * 1024 * 1024)
+            throw std::runtime_error("Resize requires a formatted filesystem volume");
+        const auto& id = fields.at("id");
+        if (id.size() != 32 || id.find_first_not_of("0123456789abcdef") != std::string::npos ||
+            !config.formatted(id))
+            throw std::runtime_error("Resize requires a valid format marker");
+        fast = fs::path(fields.at("cache_directory"));
+        if (!fast.is_absolute() || fast.filename() != "stratum-cache")
+            throw std::runtime_error("Invalid cache directory");
+        check_directory(fast);
+        const auto old_origin = size_value(fields.at("origin_bytes"));
+        const auto old_cache = size_value(fields.at("cache_bytes"));
+        const auto target = dir / "data";
+        // No unrelated mount may be hidden at the managed data path.
+        mounted_at(target);
+        verify_mountpoint(target);
+        if (resume) {
+            intent = lifecycle.read();
+            if (id != intent.id) throw std::runtime_error("Resize intent identity mismatch");
+        } else {
+            intent = {id, old_origin, old_cache, requested_origin, requested_cache};
+            check_file(dir / "origin.img", old_origin, id, true);
+            check_file(fast / "cache.img", old_cache, id, true);
+            check_file(fast / "metadata.img", 128ULL * 1024 * 1024, id, true);
+            if (stratum::StorageSession::status(dir / "origin.img", fast / "cache.img",
+                                                fast / "metadata.img", id) != "Closed")
+                throw std::runtime_error("Close volume before offline expansion");
+            for (const auto& entry : fs::directory_iterator("/sys/block")) {
+                const auto name = entry.path().filename().string();
+                if (name.starts_with("dm-") || (name.starts_with("loop") &&
+                    fs::exists(entry.path() / "loop/backing_file")))
+                    throw std::runtime_error("Expansion requires detached backing devices");
+            }
+            lifecycle.begin(intent);
+        }
+    }
+    qualify_resize_finish(lifecycle, intent, false, dir, fast, true);
+    std::cout << "Expanded: " << dir.string() << '\n';
     return 0;
 }
