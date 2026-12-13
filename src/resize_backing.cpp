@@ -1,4 +1,5 @@
 #include "resize_backing.hpp"
+#include "storage_session.hpp"
 #include <array>
 #include <cerrno>
 #include <fcntl.h>
@@ -41,8 +42,8 @@ class Backing {
     Bytes old_, target_;
 public:
     struct statfs filesystem {};
-    Backing(const fs::path& path, const std::string& id, Bytes old, Bytes target)
-        : fd_(open(path.c_str(), O_RDWR | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)),
+    Backing(const fs::path& path, const std::string& id, Bytes old, Bytes target, bool preflight_only)
+        : fd_(open(path.c_str(), (preflight_only ? O_RDONLY : O_RDWR) | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)),
           old_(old), target_(target) {
         if (flock(fd_.get(), LOCK_EX | LOCK_NB)) fail("Lock expansion backing");
         verify(false);
@@ -98,37 +99,33 @@ bool same_fs(const struct statfs& a, const struct statfs& b) {
     return a.f_type == b.f_type && a.f_fsid.__val[0] == b.f_fsid.__val[0] &&
            a.f_fsid.__val[1] == b.f_fsid.__val[1];
 }
-void require_detached() {
-    // This qualification guest has exclusive control of its disposable disks.
-    // Reject ANY active mapper or loop; production needs per-volume inspection.
-    for (const auto& entry : fs::directory_iterator("/sys/block")) {
-        const auto name = entry.path().filename().string();
-        if (name.starts_with("dm-") ||
-            (name.starts_with("loop") && fs::exists(entry.path() / "loop/backing_file")))
-            throw std::runtime_error("Expansion requires detached backing devices");
-    }
-}
+
 }
 
-void qualify_backing_growth(const stratum::VolumeLock& lock,
-                            const stratum::ResizeIntent& expected, bool stop_after_origin,
-                            const fs::path& directory, const fs::path& cache_directory) {
+namespace {
+void backing_operation(const stratum::ResizeIntent& expected, bool stop_after_origin,
+                       const fs::path& directory, const fs::path& cache_directory, bool preflight_only) {
     std::ifstream cmdline("/proc/cmdline");
     std::string word;
     bool guest = false;
     while (cmdline >> word) if (word == "stratum.lifecycle_test=1") guest = true;
-    if (!guest || getuid() != 0 || geteuid() != 0)
+    if ((!guest && !preflight_only) || getuid() != 0 || geteuid() != 0)
         throw std::runtime_error("Disposable guest only");
-    if (lock.read() != expected) throw std::runtime_error("Expansion intent mismatch");
-    require_detached();
-    Backing origin(directory / "origin.img", expected.id, expected.old_origin, expected.new_origin);
-    Backing cache(cache_directory / "cache.img", expected.id, expected.old_cache, expected.new_cache);
-    Backing meta(cache_directory / "metadata.img", expected.id, metadata, metadata);
+    stratum::validate_resize_intent(expected);
+    const auto detached = [&] {
+        stratum::StorageSession::require_detached(directory / "origin.img", cache_directory / "cache.img",
+                                                 cache_directory / "metadata.img", expected.id);
+    };
+    detached();
+    Backing origin(directory / "origin.img", expected.id, expected.old_origin, expected.new_origin, preflight_only);
+    Backing cache(cache_directory / "cache.img", expected.id, expected.old_cache, expected.new_cache, preflight_only);
+    Backing meta(cache_directory / "metadata.img", expected.id, metadata, metadata, preflight_only);
     if (same_fs(origin.filesystem, cache.filesystem) || !same_fs(cache.filesystem, meta.filesystem))
         throw std::runtime_error("Qualification requires separate origin and cache filesystems");
     origin.preflight();
     cache.preflight();
-    require_detached();
+    detached();
+    if (preflight_only) return;
     origin.grow();
     std::cout << "ORIGIN_TAIL_RESERVED\n" << std::flush;
     if (!stop_after_origin) {
@@ -136,4 +133,18 @@ void qualify_backing_growth(const stratum::VolumeLock& lock,
         meta.verify(true);
         std::cout << "CACHE_TAIL_RESERVED\n" << std::flush;
     }
+}
+
+}
+
+void preflight_backing_growth(const stratum::ResizeIntent& expected,
+                              const fs::path& directory, const fs::path& cache_directory) {
+    backing_operation(expected, false, directory, cache_directory, true);
+}
+
+void qualify_backing_growth(const stratum::VolumeLock& lock,
+                            const stratum::ResizeIntent& expected, bool stop_after_origin,
+                            const fs::path& directory, const fs::path& cache_directory) {
+    if (lock.read() != expected) throw std::runtime_error("Expansion intent mismatch");
+    backing_operation(expected, stop_after_origin, directory, cache_directory, false);
 }

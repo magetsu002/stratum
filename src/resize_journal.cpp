@@ -67,6 +67,8 @@ ResizeIntent decode(const std::string& data) {
 }
 }
 
+void validate_resize_intent(const ResizeIntent& intent) { validate(intent); }
+
 VolumeLock::VolumeLock(const std::filesystem::path& directory)
     : dir_(::open(directory.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)) {
     if (dir_ < 0) fail("Open volume directory lock");

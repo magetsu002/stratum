@@ -21,6 +21,12 @@ public:
                               const std::filesystem::path& cache,
                               const std::filesystem::path& metadata,
                               const std::string& identity, bool remove = false, bool telemetry = false);
+    // Inspect only the three backing identities and the volume UUID.
+    // Unrelated active devices are not a reason to reject expansion.
+    static void require_detached(const std::filesystem::path& origin,
+                                 const std::filesystem::path& cache,
+                                 const std::filesystem::path& metadata,
+                                 const std::string& identity);
     ~StorageSession();
     StorageSession(const StorageSession&) = delete;
     StorageSession& operator=(const StorageSession&) = delete;

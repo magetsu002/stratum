@@ -10,6 +10,8 @@ struct ResizeIntent {
     bool operator==(const ResizeIntent&) const = default;
 };
 
+void validate_resize_intent(const ResizeIntent& intent);
+
 // The directory inode remains stable when volume.conf is replaced.
 // All lifecycle commands acquire this lock before the legacy manifest lock.
 class VolumeLock {

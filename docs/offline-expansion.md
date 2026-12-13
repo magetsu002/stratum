@@ -158,6 +158,28 @@ forces an allocation failure, kills and reboots the guest, resumes expansion,
 then expands each tier independently and checks both payload hashes directly
 from the origin. Evidence: `results/resize-cli.log`.
 
+## Native-readiness follow-up: preflight and volume isolation
+
+`resize-plan` checks an existing closed volume using read-only backing
+descriptors and transient locks, without changing the journal, manifest or
+backing contents. It is available to root in the native-pilot build; actual
+growth remains guest-only. Before starting a new transaction, resize now runs
+the same capacity and backing checks, so foreseeable failures do not leave
+a pending intent.
+
+Dependency inspection now compares kernel loop backing device/inode identities
+and the volume's mapper UUID rather than rejecting all active block mappings.
+The coexistence experiment keeps a second Stratum volume mounted and writable
+throughout the first volume's expansion. It checks all three of the first
+volume's backing files for attachment rejection and verifies preflight and
+insufficient-space failures leave all original bytes unchanged.
+
+Evidence: `results/resize-coexistence.log` and
+`results/native-resize-plan.log`. The native-mode test uses a disposable VM
+without the guest boot flag, not physical devices. External privileged
+processes must not attach or modify backing files during a transaction.
+Allocation totals remain aggregate checks, not exact extent coverage.
+
 ## Remaining restrictions
 
 This completes the six **guest qualification** checkpoints, not a production
@@ -172,7 +194,7 @@ truncate an origin to force recovery. The conservative capacity and detached
 device checks can block otherwise safe operations. The journal uses observed
 sizes and geometry rather than a general phase machine; allocation totals
 are not exact extent proofs. Native enabling requires dedicated further review,
-per-volume device checks, physical storage tests and documented recovery
+additional dependency-race review, physical storage tests and documented recovery
 procedures. No shrinking or online expansion is implemented.
 
 References:

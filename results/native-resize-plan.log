@@ -1,0 +1,52 @@
+LAB_DIR=/home/magetsu/stratum-lab-6reqnjio
+[    0.044881] virt/tdx: TDX not supported by the host platform
+[1;31mError:[0m Volume lifecycle is currently available only in the isolated test guest
+[1;31mError:[0m Raw preparation is guest-test only
+[1;31mError:[0m Use nonzero numeric UID:GID for --owner
+[1;31mError:[0m Use nonzero numeric UID:GID for --owner
+[1;31mError:[0m Native pilot lifecycle requires a real root administrator, not a setuid executable
+NATIVE_GATE_OK
+[1;36mStratum volume preparation[0m
+
+[1;36mOrigin[0m: /bulk (ext2/3/4)
+  Available: 1.78 GiB
+  Required with reserve: 1.12 GiB
+[1;36mCache[0m: /fast (btrfs)
+  Available: 1.78 GiB
+  Required with reserve: 1.14 GiB
+
+Metadata allowance: 128 MiB
+Cache block: 256 KiB
+Mode: writethrough / SMQ
+
+Btrfs cache files will need NOCOW before allocation.
+
+[1;32mPreliminary checks passed.[0m
+Prepared: /bulk/stratum-origin
+Cache: /fast/stratum-cache
+Backing files allocated. Volume is not formatted or activated.
+[1;32mOpen:[0m /bulk/stratum-origin/data
+cat: can't open '/bulk/stratum-origin/origin.img': Permission denied
+cat: can't open '/bulk/stratum-origin/volume.conf': Permission denied
+cat: can't open '/bulk/stratum-origin/data/payload': Permission denied
+[1;31mError:[0m Native pilot lifecycle requires a real root administrator, not a setuid executable
+USER_ACCESS_OK
+Closed
+/bin/sh: can't create /bulk/stratum-origin/data/hidden: Permission denied
+CLOSED_ACCESS_OK
+[1;32mOpen:[0m /bulk/stratum-origin/data
+Closed
+NATIVE_REOPEN_OK
+[1;31mError:[0m Offline expansion is currently guest-test only
+[1;31mError:[0m Offline expansion is currently guest-test only
+[1;31mError:[0m Native pilot lifecycle requires a real root administrator, not a setuid executable
+Origin bytes: 134217728 -> 268435456
+Cache bytes: 16777216 -> 33554432
+Additional origin bytes: 134217728
+Additional cache bytes: 16777216
+Resize preflight passed; no storage changes made.
+Native resize execution remains disabled.
+NATIVE_RESIZE_PLAN_UNCHANGED
+LAB_SUCCESS
+[    2.435092] reboot: Power down
+FS_EXIT 0 /home/magetsu/stratum-lab-6reqnjio

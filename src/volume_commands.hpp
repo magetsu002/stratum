@@ -15,4 +15,4 @@ void require_lifecycle();
 void verify_privileged_directory(const std::filesystem::path& directory);
 
 // Guest-only offline expansion; zero target sizes mean resume.
-int resize_volume(const char* directory, std::uint64_t origin, std::uint64_t cache);
+int resize_volume(const char* directory, std::uint64_t origin, std::uint64_t cache, bool plan_only = false);

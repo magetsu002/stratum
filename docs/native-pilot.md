@@ -35,6 +35,22 @@ sudo ./build/native/stratum open /mnt/bulk/stratum-origin
 
 Never unplug either device while the mapping is active. Close the volume before unmounting the backing filesystems or shutting down. After reboot, mount both backing filesystems and load the modules before reopening. Do not run create again.
 
+## Offline expansion preflight
+
+The native-pilot executable can check a closed disposable volume:
+
+```sh
+sudo ./build/native/stratum resize-plan /mnt/bulk/stratum-origin 8G 2G
+```
+
+The sizes are final capacities, not increments. The command checks the volume
+identity, backing permissions and allocation totals, detached dependencies,
+NOCOW requirements, and free space with the reserve. It does not create a
+resize intent, change the manifest or allocate more storage. Unrelated active
+volumes do not block it. Successful preflight is not a guarantee that later
+allocation or filesystem growth will succeed. Both actual resize commands
+remain guest-only, including in the native-pilot build.
+
 ## Failure boundaries
 
 Create refuses existing volume directories. Open never formats. An interrupted initialization may leave partial files and requires manual investigation. Do not manually activate those files.

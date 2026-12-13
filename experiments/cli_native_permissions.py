@@ -42,6 +42,14 @@ test "$(stat -c %u:%g:%a "$target")" = 1000:1000:700
 stratum-native close "$dir"
 for f in /sys/block/loop*/loop/backing_file /sys/block/dm-*; do test ! -e "$f"; done
 echo NATIVE_REOPEN_OK
+before=$(sha256sum "$dir/volume.conf" "$dir/origin.img" /fast/stratum-cache/cache.img /fast/stratum-cache/metadata.img)
+if stratum-native resize "$dir" 256M 32M; then exit 1; fi
+if stratum-native resume-resize "$dir"; then exit 1; fi
+if setpriv --reuid=1000 --regid=1000 --clear-groups stratum-native resize-plan "$dir" 256M 32M; then exit 1; fi
+stratum-native resize-plan "$dir" 256M 32M
+test ! -e "$dir/resize.intent"
+test "$before" = "$(sha256sum "$dir/volume.conf" "$dir/origin.img" /fast/stratum-cache/cache.img /fast/stratum-cache/metadata.img)"
+echo NATIVE_RESIZE_PLAN_UNCHANGED
 fsctl detach /fast
 fsctl detach /bulk
 echo LAB_SUCCESS

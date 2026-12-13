@@ -96,7 +96,7 @@ class CliTest(unittest.TestCase):
                 result = self.run_cli(command, tmp)
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(expected, result.stderr)
-            for args in [("resize", tmp, "2G", "1G"), ("create", tmp, tmp, "2G", "1G"),
+            for args in [("resize-plan", tmp, "2G", "1G"), ("resize", tmp, "2G", "1G"), ("create", tmp, tmp, "2G", "1G"),
                          ("create", tmp, tmp, "2G", "1G", "--prepare-only")]:
                 result = self.run_cli(*args)
                 self.assertEqual(result.returncode, 2)

@@ -61,6 +61,7 @@ python3 experiments/cli_resize_finish.py # Guest transaction and publication rec
 python3 experiments/cli_resize_faults.py # Staged manifest and in-tool interruption
 # Build the pre-resize CLI from bb918bf separately before running:
 python3 experiments/cli_resize.py --legacy /absolute/path/to/old/stratum
+python3 experiments/cli_resize_coexistence.py # Read-only preflight and independent live volume
 python3 experiments/cli_complete.py      # Requires the built CLI
 python3 experiments/cli_faults.py        # Requires the built CLI
 python3 experiments/cli_native_permissions.py # Requires default and native pilot builds

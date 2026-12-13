@@ -1,0 +1,83 @@
+LAB_DIR=/home/magetsu/stratum-lab-x8cpafiu
+BOOT resize-coexistence
+[    0.050163] virt/tdx: TDX not supported by the host platform
+[1;36mStratum volume preparation[0m
+
+[1;36mOrigin[0m: /bulk (ext2/3/4)
+  Available: 1.78 GiB
+  Required with reserve: 1.12 GiB
+[1;36mCache[0m: /fast (btrfs)
+  Available: 1.78 GiB
+  Required with reserve: 1.14 GiB
+
+Metadata allowance: 128 MiB
+Cache block: 256 KiB
+Mode: writethrough / SMQ
+
+Btrfs cache files will need NOCOW before allocation.
+
+[1;32mPreliminary checks passed.[0m
+Prepared: /bulk/stratum-origin
+Cache: /fast/stratum-cache
+Backing files allocated. Volume is not formatted or activated.
+[1;32mOpen:[0m /bulk/stratum-origin/data
+[1;36mStratum volume preparation[0m
+
+[1;36mOrigin[0m: /bulk/other (ext2/3/4)
+  Available: 1.66 GiB
+  Required with reserve: 1.06 GiB
+[1;36mCache[0m: /fast/other (btrfs)
+  Available: 1.64 GiB
+  Required with reserve: 1.13 GiB
+
+Metadata allowance: 128 MiB
+Cache block: 256 KiB
+Mode: writethrough / SMQ
+
+Btrfs cache files will need NOCOW before allocation.
+
+[1;32mPreliminary checks passed.[0m
+Prepared: /bulk/other/stratum-origin
+Cache: /fast/other/stratum-cache
+Backing files allocated. Volume is not formatted or activated.
+[1;32mOpen:[0m /bulk/other/stratum-origin/data
+Origin bytes: 134217728 -> 268435456
+Cache bytes: 16777216 -> 33554432
+Additional origin bytes: 134217728
+Additional cache bytes: 16777216
+Resize preflight passed; no storage changes made.
+Native resize execution remains disabled.
+PLAN_BYTES_UNCHANGED
+CAPACITY_FAILURE_UNCHANGED
+OWN_ATTACHMENT_REJECTED
+ORIGIN_TAIL_RESERVED
+CACHE_TAIL_RESERVED
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/dm-1: 13/32768 files (0.0% non-contiguous), 14012/131072 blocks
+/dev/dm-1: 13/32768 files (0.0% non-contiguous), 14012/131072 blocks
+resize2fs 1.47.4 (6-Mar-2025)
+Resizing the filesystem on /dev/dm-1 to 262144 (1k) blocks.
+The filesystem on /dev/dm-1 is now 262144 (1k) blocks long.
+
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/dm-1: 13/65536 files (0.0% non-contiguous), 22752/262144 blocks
+FILESYSTEM_EXPANSION_VERIFIED
+MANIFEST_PUBLICATION_VERIFIED
+RESIZE_TRANSACTION_COMPLETE
+Expanded: /bulk/stratum-origin
+[1;32mOpen:[0m /bulk/stratum-origin/data
+[1;32mOpen:[0m /bulk/other/stratum-origin/data
+UNRELATED_VOLUME_PRESERVED
+LAB_SUCCESS
+[    4.129172] reboot: Power down
+BOOT_EXIT resize-coexistence 0

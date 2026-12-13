@@ -310,6 +310,52 @@ std::string target_params(DmBuffer& b, std::uint64_t sectors) {
 }
 }
 
+void StorageSession::require_detached(const std::filesystem::path& origin,
+                                      const std::filesystem::path& cache,
+                                      const std::filesystem::path& metadata,
+                                      const std::string& identity) {
+    if (identity.size() != 32 ||
+        identity.find_first_not_of("0123456789abcdef") != std::string::npos)
+        throw std::runtime_error("Invalid volume identity");
+    std::array<struct stat, 3> files{};
+    unsigned index = 0;
+    for (const auto& path : {origin, cache, metadata}) {
+        Fd fd(::open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK));
+        auto& st = files[index++];
+        if (fstat(fd.get(), &st) || !S_ISREG(st.st_mode) || st.st_nlink != 1)
+            throw std::runtime_error("Invalid backing identity");
+    }
+    Fd control(::open("/dev/mapper/control", O_RDWR | O_NOFOLLOW | O_CLOEXEC));
+    struct stat ctl {};
+    if (fstat(control.get(), &ctl) || !S_ISCHR(ctl.st_mode) ||
+        major(ctl.st_rdev) != 10 || minor(ctl.st_rdev) != 236)
+        throw std::runtime_error("Invalid device mapper control");
+    DmBuffer query("STRATUM-" + identity);
+    if (ioctl(control.get(), DM_DEV_STATUS, query.header()) == 0)
+        throw std::runtime_error("Expansion requires detached backing devices: volume mapping exists");
+    if (errno != ENXIO && errno != ENODEV) fail("Inspect resize mapping");
+
+    for (const auto& entry : std::filesystem::directory_iterator("/sys/block")) {
+        const auto name = entry.path().filename().string();
+        if (!name.starts_with("loop") ||
+            !std::filesystem::exists(entry.path() / "loop/backing_file")) continue;
+        Fd active(::open(("/dev/" + name).c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC));
+        struct stat st {};
+        if (fstat(active.get(), &st) || !S_ISBLK(st.st_mode) ||
+            major(st.st_rdev) != 7 ||
+            name != "loop" + std::to_string(minor(st.st_rdev)))
+            throw std::runtime_error("Invalid active loop node");
+        struct loop_info64 info {};
+        if (ioctl(active.get(), LOOP_GET_STATUS64, &info)) {
+            if (errno == ENXIO) continue;
+            fail("Inspect active loop");
+        }
+        for (const auto& file : files)
+            if (info.lo_inode == file.st_ino && info.lo_device == file.st_dev)
+                throw std::runtime_error("Expansion requires detached backing devices: volume backing attached");
+    }
+}
+
 std::string StorageSession::status(const std::filesystem::path& origin,
                                    const std::filesystem::path& cache,
                                    const std::filesystem::path& metadata,

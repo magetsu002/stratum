@@ -50,6 +50,9 @@ The default build restricts storage changes to the isolated test guest. See [ins
 | `open` | Reopen an existing volume without formatting |
 | `status` | Inspect cache statistics and filesystem state |
 | `close` | Safely close the filesystem and release the mapping |
+| `resize-plan` | Check an offline expansion request without changing storage (guest or root native pilot) |
+| `resize` | Expand a closed volume (guest-test only) |
+| `resume-resize` | Resume a pending expansion (guest-test only) |
 
 The CLI uses color in interactive terminals and plain text when redirected. Set `NO_COLOR=1` to disable color.
 

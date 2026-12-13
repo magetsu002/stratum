@@ -2,6 +2,7 @@
 #include "storage_session.hpp"
 #include "resize_journal.hpp"
 #include "resize_transaction.hpp"
+#include "resize_backing.hpp"
 #include "terminal.hpp"
 
 #include <algorithm>
@@ -365,9 +366,9 @@ int volume_command(std::string_view command, const char* directory, VolumeOwner 
     return 0;
 }
 
-int resize_volume(const char* directory, std::uint64_t requested_origin, std::uint64_t requested_cache) {
+int resize_volume(const char* directory, std::uint64_t requested_origin, std::uint64_t requested_cache, bool plan_only) {
     require_lifecycle();
-    if (!in_test_guest()) throw std::runtime_error("Offline expansion is currently guest-test only");
+    if (!plan_only && !in_test_guest()) throw std::runtime_error("Offline expansion is currently guest-test only");
     const auto dir = fs::absolute(directory).lexically_normal();
     if (dir.filename() != "stratum-origin") throw std::runtime_error("Expected a stratum-origin directory");
     check_directory(dir, true);
@@ -417,11 +418,17 @@ int resize_volume(const char* directory, std::uint64_t requested_origin, std::ui
             if (stratum::StorageSession::status(dir / "origin.img", fast / "cache.img",
                                                 fast / "metadata.img", id) != "Closed")
                 throw std::runtime_error("Close volume before offline expansion");
-            for (const auto& entry : fs::directory_iterator("/sys/block")) {
-                const auto name = entry.path().filename().string();
-                if (name.starts_with("dm-") || (name.starts_with("loop") &&
-                    fs::exists(entry.path() / "loop/backing_file")))
-                    throw std::runtime_error("Expansion requires detached backing devices");
+            // Reject foreseeable allocation or dependency errors before creating
+            // a durable intent or publishing an incompatible manifest.
+            preflight_backing_growth(intent, dir, fast);
+            if (plan_only) {
+                std::cout << "Origin bytes: " << old_origin << " -> " << requested_origin
+                          << "\nCache bytes: " << old_cache << " -> " << requested_cache
+                          << "\nAdditional origin bytes: " << requested_origin - old_origin
+                          << "\nAdditional cache bytes: " << requested_cache - old_cache
+                          << "\nResize preflight passed; no storage changes made."
+                          << "\nNative resize execution remains disabled.\n";
+                return 0;
             }
             lifecycle.begin(intent);
         }

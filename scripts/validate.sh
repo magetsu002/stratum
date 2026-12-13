@@ -158,4 +158,11 @@ for prefix in '' EXTRA_; do
     test -n "$expected"
     test "$expected" = "$(awk -v marker="${prefix}RECOVERED" '$1 == marker {print $2}' "$log")"
 done
+for marker in PLAN_BYTES_UNCHANGED CAPACITY_FAILURE_UNCHANGED OWN_ATTACHMENT_REJECTED UNRELATED_VOLUME_PRESERVED LAB_SUCCESS 'BOOT_EXIT resize-coexistence 0'; do
+    grep -qx "$marker" results/resize-coexistence.log
+done
+for marker in NATIVE_GATE_OK NATIVE_RESIZE_PLAN_UNCHANGED LAB_SUCCESS; do
+    grep -qx "$marker" results/native-resize-plan.log
+done
+grep -q '^FS_EXIT 0 ' results/native-resize-plan.log
 echo "Local validation passed."
