@@ -228,6 +228,8 @@ void help() {
               << "  stratum open   <volume-dir>\n"
               << "  stratum status <volume-dir>\n"
               << "  stratum close  <volume-dir>\n"
+              << "  stratum resize <volume-dir> <origin-size> <cache-size> (guest-test only)\n"
+              << "  stratum resume-resize <volume-dir> (guest-test only)\n"
               << "  stratum --help | --version\n\n"
               << terminal::paint("Example:", terminal::Tone::label) << '\n'
               << "  stratum plan /mnt/media ~/cache 200G 20G\n\n"
@@ -259,6 +261,10 @@ int main(int argc, char** argv) {
             return plan(argv, true, false, parse_owner(argv[7]));
         if (argc == 7 && std::string_view(argv[1]) == "create" &&
             std::string_view(argv[6]) == "--prepare-only") return plan(argv, true, true);
+        if (argc == 5 && std::string_view(argv[1]) == "resize")
+            return resize_volume(argv[2], size_of(argv[3]), size_of(argv[4]));
+        if (argc == 3 && std::string_view(argv[1]) == "resume-resize")
+            return resize_volume(argv[2], 0, 0);
         if (argc == 3) {
             const std::string_view command(argv[1]);
             if (command == "open" || command == "close" || command == "status")

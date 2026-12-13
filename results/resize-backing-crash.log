@@ -1,0 +1,78 @@
+LAB_DIR=/home/magetsu/stratum-lab-hrfy1zwf
+BOOT resize-partial-tail
+[    0.044300] virt/tdx: TDX not supported by the host platform
+[1;36mStratum volume preparation[0m
+
+[1;36mOrigin[0m: /bulk (ext2/3/4)
+  Available: 1.78 GiB
+  Required with reserve: 1.12 GiB
+[1;36mCache[0m: /fast (btrfs)
+  Available: 1.78 GiB
+  Required with reserve: 1.14 GiB
+
+Metadata allowance: 128 MiB
+Cache block: 256 KiB
+Mode: writethrough / SMQ
+
+Btrfs cache files will need NOCOW before allocation.
+
+[1;32mPreliminary checks passed.[0m
+Prepared: /bulk/stratum-origin
+Cache: /fast/stratum-cache
+Backing files allocated. Volume is not formatted or activated.
+[1;32mOpen:[0m /bulk/stratum-origin/data
+8+0 records in
+8+0 records out
+8388608 bytes (8.0MB) copied, 0.039573 seconds, 202.2MB/s
+PAYLOAD_EXPECTED 50b04307ac7b371091fcd5ad75d4078d1e6da1cd52eee72e12876eec81e8c695  /bulk/stratum-origin/data/payload
+ORIGIN_EXPECTED 7c25a0c2ef00a41d05b35448b8ac80667e4c1c18e2ab051aaf55bf84a4bf6c48  /bulk/stratum-origin/origin.img
+CACHE_EXPECTED 87fed9d8af92f3e33eb8d18d78c3dbf6810018f2489bbf4061677ca6e591922e  /fast/stratum-cache/cache.img
+META_EXPECTED 591c67353600c575ead699970c2afa092d7efb698912860b5e201f13244aa0dc  /fast/stratum-cache/metadata.img
+MANIFEST_EXPECTED 9b493559b4efdc12caa58632342cd28ad661b5cb2bca1c306fe68fc6294a89c2  /bulk/stratum-origin/volume.conf
+INTENT_PERSISTED
+UNSAFE_BACKING_REJECTED
+ATTACHED_GROWTH_REJECTED
+Reserve expansion tail: File too large
+ALLOCATION_FAILURE_BLOCKED
+PARTIAL_TAIL_PERSISTED
+CRASH_READY
+BOOT_EXIT resize-partial-tail -9
+BOOT resize-origin-resume
+[    0.046594] virt/tdx: TDX not supported by the host platform
+INTENT_REOPEN_OK
+ORIGIN_TAIL_RESERVED
+ORIGIN_GROWTH_RESUMED
+CRASH_READY
+BOOT_EXIT resize-origin-resume -9
+BOOT resize-cache-resume
+[    0.048285] virt/tdx: TDX not supported by the host platform
+INTENT_REOPEN_OK
+ORIGIN_TAIL_RESERVED
+CACHE_TAIL_RESERVED
+ORIGIN_TAIL_RESERVED
+CACHE_TAIL_RESERVED
+BOTH_TAILS_RESERVED
+128+0 records in
+128+0 records out
+134217728 bytes (128.0MB) copied, 0.156325 seconds, 818.8MB/s
+16+0 records in
+16+0 records out
+16777216 bytes (16.0MB) copied, 0.022416 seconds, 713.8MB/s
+ORIGIN_RECOVERED 7c25a0c2ef00a41d05b35448b8ac80667e4c1c18e2ab051aaf55bf84a4bf6c48
+CACHE_RECOVERED 87fed9d8af92f3e33eb8d18d78c3dbf6810018f2489bbf4061677ca6e591922e
+META_RECOVERED 591c67353600c575ead699970c2afa092d7efb698912860b5e201f13244aa0dc
+MANIFEST_RECOVERED 9b493559b4efdc12caa58632342cd28ad661b5cb2bca1c306fe68fc6294a89c2
+ORIGINAL_BYTES_UNCHANGED
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/loop0: 13/32768 files (0.0% non-contiguous), 22203/131072 blocks
+[    1.131903] EXT4-fs (loop0): write access unavailable, skipping orphan cleanup
+PAYLOAD_RECOVERED 50b04307ac7b371091fcd5ad75d4078d1e6da1cd52eee72e12876eec81e8c695
+INTENT_RETAINED
+LAB_SUCCESS
+[    1.270032] reboot: Power down
+BOOT_EXIT resize-cache-resume 0

@@ -92,4 +92,70 @@ test -n "$expected"
 for marker in ORIGIN_RECOVERY_SHA256 RESTORED_SHA256; do
     test "$expected" = "$(awk -v marker="$marker" '$1 == marker {print $2}' results/native-pilot.log)"
 done
+for log in results/offline-expansion-{kvm,tcg}.log; do
+    test "$(grep -c '^INCOMPLETE_MANIFEST_BLOCKED$' "$log")" -eq 3
+    for marker in CACHE_EXPANSION_OK ORIGIN_EXPANSION_OK ORIGIN_HASHES_OK LAB_SUCCESS; do
+        grep -qx "$marker" "$log"
+    done
+    for payload in BEFORE AFTER; do
+        expected=$(awk -v marker="${payload}_EXPECTED" '$1 == marker {print $2}' "$log")
+        recovered=$(awk -v marker="${payload}_RECOVERED" '$1 == marker {print $2}' "$log")
+        test -n "$expected"
+        test "$expected" = "$recovered"
+    done
+    grep -q '^FS_EXIT 0 ' "$log"
+done
+for marker in LIFECYCLE_LOCK_OK INTENT_PERSISTED INTENT_REOPEN_OK INTENT_RETIRED BACKING_BYTES_UNCHANGED LAB_SUCCESS; do
+    grep -qx "$marker" results/resize-journal.log
+done
+test "$(grep -c '^LIFECYCLE_BLOCKED$' results/resize-journal.log)" -eq 3
+test "$(grep -c '^INVALID_INTENT_REJECTED$' results/resize-journal.log)" -eq 2
+grep -q '^FS_EXIT 0 ' results/resize-journal.log
+for marker in INTENT_PERSISTED CRASH_READY 'BOOT_EXIT resize-intent-crash -9' INTENT_REOPEN_OK REBOOT_INTENT_BLOCKED INTENT_RETIRED LAB_SUCCESS 'BOOT_EXIT resize-intent-reboot 0'; do
+    grep -qx "$marker" results/resize-journal-crash.log
+done
+expected=$(awk '$1 == "EXPECTED" {print $2}' results/resize-journal-crash.log)
+test -n "$expected"
+test "$expected" = "$(awk '$1 == "RECOVERED" {print $2}' results/resize-journal-crash.log)"
+log=results/resize-backing-crash.log
+for marker in UNSAFE_BACKING_REJECTED ATTACHED_GROWTH_REJECTED ALLOCATION_FAILURE_BLOCKED PARTIAL_TAIL_PERSISTED ORIGIN_GROWTH_RESUMED BOTH_TAILS_RESERVED ORIGINAL_BYTES_UNCHANGED INTENT_RETAINED LAB_SUCCESS 'BOOT_EXIT resize-partial-tail -9' 'BOOT_EXIT resize-origin-resume -9' 'BOOT_EXIT resize-cache-resume 0'; do
+    grep -qx "$marker" "$log"
+done
+test "$(grep -c '^CRASH_READY$' "$log")" -eq 2
+test "$(grep -c '^ORIGIN_TAIL_RESERVED$' "$log")" -eq 3
+test "$(grep -c '^CACHE_TAIL_RESERVED$' "$log")" -eq 2
+for name in PAYLOAD ORIGIN CACHE META MANIFEST; do
+    expected=$(awk -v marker="${name}_EXPECTED" '$1 == marker {print $2}' "$log")
+    test -n "$expected"
+    test "$expected" = "$(awk -v marker="${name}_RECOVERED" '$1 == marker {print $2}' "$log")"
+done
+log=results/resize-finish.log
+for marker in INTENT_PERSISTED PUBLISHED_INTENT_BLOCKED CRASH_READY 'BOOT_EXIT resize-published-crash -9' INTENT_REOPEN_OK RESIZE_TRANSACTION_COMPLETE EXPANDED_PAYLOADS_VERIFIED LAB_SUCCESS 'BOOT_EXIT resize-published-resume 0'; do
+    grep -qx "$marker" "$log"
+done
+test "$(grep -c '^FILESYSTEM_EXPANSION_VERIFIED$' "$log")" -eq 2
+test "$(grep -c '^MANIFEST_PUBLICATION_VERIFIED$' "$log")" -eq 2
+for prefix in '' EXTRA_; do
+    expected=$(awk -v marker="${prefix}EXPECTED" '$1 == marker {print $2}' "$log")
+    test -n "$expected"
+    test "$expected" = "$(awk -v marker="${prefix}RECOVERED" '$1 == marker {print $2}' "$log")"
+done
+log=results/resize-faults.log
+for marker in MANIFEST_STAGED STAGED_RESUME_OK RESIZE_TOOL_WRITE_COMPLETED TOOL_RESUME_OK 'BOOT_EXIT resize-staged-crash -9' 'BOOT_EXIT resize-staged-resume 0' 'BOOT_EXIT resize-tool-crash -9' 'BOOT_EXIT resize-tool-resume 0'; do
+    grep -qx "$marker" "$log"
+done
+test "$(grep -c '^CRASH_READY$' "$log")" -eq 2
+test "$(grep -c '^LAB_SUCCESS$' "$log")" -eq 2
+test "$(awk '$1 == "EXPECTED" {print $2; exit}' "$log")" = "$(awk '$1 == "STAGED_RECOVERED" {print $2}' "$log")"
+test "$(awk '$1 == "EXPECTED" {v=$2} END {print v}' "$log")" = "$(awk '$1 == "TOOL_RECOVERED" {print $2}' "$log")"
+log=results/resize-cli.log
+for marker in CLI_INVALID_REQUESTS_REJECTED LEGACY_BARRIER_OK CRASH_READY 'BOOT_EXIT resize-cli-crash -9' SINGLE_TIER_GROWTH_OK CLI_RESIZE_OK LAB_SUCCESS 'BOOT_EXIT resize-cli-resume 0'; do
+    grep -qx "$marker" "$log"
+done
+test "$(grep -c '^RESIZE_TRANSACTION_COMPLETE$' "$log")" -eq 3
+for prefix in '' EXTRA_; do
+    expected=$(awk -v marker="${prefix}EXPECTED" '$1 == marker {print $2}' "$log")
+    test -n "$expected"
+    test "$expected" = "$(awk -v marker="${prefix}RECOVERED" '$1 == marker {print $2}' "$log")"
+done
 echo "Local validation passed."

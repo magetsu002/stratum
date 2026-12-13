@@ -1,0 +1,89 @@
+LAB_DIR=/home/magetsu/stratum-lab-mpfmek9z
+[    0.627542] virt/tdx: TDX not supported by the host platform
+[1;36mStratum volume preparation[0m
+
+[1;36mOrigin[0m: /bulk (ext2/3/4)
+  Available: 1.78 GiB
+  Required with reserve: 1.12 GiB
+[1;36mCache[0m: /fast (btrfs)
+  Available: 1.78 GiB
+  Required with reserve: 1.14 GiB
+
+Metadata allowance: 128 MiB
+Cache block: 256 KiB
+Mode: writethrough / SMQ
+
+Btrfs cache files will need NOCOW before allocation.
+
+[1;32mPreliminary checks passed.[0m
+Prepared: /bulk/stratum-origin
+Cache: /fast/stratum-cache
+Backing files allocated. Volume is not formatted or activated.
+[1;32mOpen:[0m /bulk/stratum-origin/data
+8+0 records in
+8+0 records out
+8388608 bytes (8.0MB) copied, 0.433414 seconds, 18.5MB/s
+[1;36mStratum volume[0m
+
+[1mOpen:[0m /dev/dm-0
+
+[1mCache blocks:[0m 50/64
+[1mRead hits:[0m 197
+[1mRead misses:[0m 80
+[1mRead hit rate:[0m 71.1191%
+[1mWrite hits:[0m 137
+[1mWrite misses:[0m 85
+[1mPromotions:[0m 50
+[1mDemotions:[0m 0
+[1mDirty blocks:[0m[1;32m 0[0m
+[1mCache health:[0m[1;32m rw (no needs_check flag)[0m
+
+[1mFilesystem:[0m [1;32mmounted[0m
+[1mData:[0m /bulk/stratum-origin/data
+INCOMPLETE_MANIFEST_BLOCKED
+[1;32mOpen:[0m /bulk/stratum-origin/data
+Cache blocks: 50/128
+CACHE_EXPANSION_OK
+INCOMPLETE_MANIFEST_BLOCKED
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/mapper/resize-lab: 13/32768 files (0.0% non-contiguous), 22203/131072 blocks
+/dev/mapper/resize-lab: 13/32768 files (0.0% non-contiguous), 22203/131072 blocks
+resize2fs 1.47.4 (6-Mar-2025)
+Resizing the filesystem on /dev/mapper/resize-lab to 262144 (1k) blocks.
+The filesystem on /dev/mapper/resize-lab is now 262144 (1k) blocks long.
+
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/mapper/resize-lab: 13/65536 files (0.0% non-contiguous), 30943/262144 blocks
+INCOMPLETE_MANIFEST_BLOCKED
+[1;32mOpen:[0m /bulk/stratum-origin/data
+144+0 records in
+144+0 records out
+150994944 bytes (144.0MB) copied, 2.456292 seconds, 58.6MB/s
+[1;32mOpen:[0m /bulk/stratum-origin/data
+ORIGIN_EXPANSION_OK
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+/dev/loop0: 14/65536 files (0.0% non-contiguous), 178400/262144 blocks
+[   16.625390] EXT4-fs (loop0): write access unavailable, skipping orphan cleanup
+BEFORE_EXPECTED 0404e4d559bcf9412120dd3cfb99a6182a8dcec0196a9342fa0208bdfbb0b67d  /bulk/stratum-origin/data/before
+BEFORE_RECOVERED 0404e4d559bcf9412120dd3cfb99a6182a8dcec0196a9342fa0208bdfbb0b67d  /game/before
+AFTER_EXPECTED b989f43b1638c15430671ee2507ee63606842ae678a00e6f36da2ea5a84653f3  /bulk/stratum-origin/data/after
+AFTER_RECOVERED b989f43b1638c15430671ee2507ee63606842ae678a00e6f36da2ea5a84653f3  /game/after
+ORIGIN_HASHES_OK
+LAB_SUCCESS
+[   21.054956] reboot: Power down
+FS_EXIT 0 /home/magetsu/stratum-lab-mpfmek9z

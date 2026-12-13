@@ -92,11 +92,11 @@ class CliTest(unittest.TestCase):
             self.skipTest("Do not exercise native administrator lifecycle outside a disposable guest")
         expected = "real root administrator" if native else "isolated test guest"
         with tempfile.TemporaryDirectory() as tmp:
-            for command in ("open", "close", "status"):
+            for command in ("open", "close", "status", "resume-resize"):
                 result = self.run_cli(command, tmp)
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(expected, result.stderr)
-            for args in [("create", tmp, tmp, "2G", "1G"),
+            for args in [("resize", tmp, "2G", "1G"), ("create", tmp, tmp, "2G", "1G"),
                          ("create", tmp, tmp, "2G", "1G", "--prepare-only")]:
                 result = self.run_cli(*args)
                 self.assertEqual(result.returncode, 2)
